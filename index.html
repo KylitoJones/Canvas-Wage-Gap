@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wage Gap Visualization</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0f0f1a;
+    font-family: Georgia, 'Times New Roman', serif;
+    color: #fff;
+  }
+
+  .container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    padding: 2.5vw 3.3vw;
+    gap: 2.5vw;
+  }
+
+  .left { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  h1 {
+    font-size: clamp(22px, 2.3vw, 44px);
+    font-weight: 400;
+    line-height: 1.15;
+    color: #fff;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+
+  .subtitle {
+    color: rgba(255,255,255,0.4);
+    font-size: clamp(11px, 0.85vw, 16px);
+    margin-top: 0.5vw;
+    line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5vw;
+    margin: 1.2vw 0 0.8vw;
+  }
+
+  .preset-btn {
+    padding: 0.35vw 0.95vw;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: transparent;
+    color: rgba(255,255,255,0.5);
+    font-size: clamp(10px, 0.73vw, 14px);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  .preset-btn.active {
+    border-color: rgba(255,255,255,0.5);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+  }
+  .preset-btn:hover { border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.8); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3vw;
+    margin-bottom: 1vw;
+  }
+
+  .legend-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.4vw;
+    padding: 0.3vw 0.75vw;
+    border-radius: 6px;
+    border: none;
+    background: rgba(255,255,255,0.06);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  .legend-btn.inactive { opacity: 0.3; background: transparent; }
+  .legend-btn:hover { transform: scale(1.05); }
+  .legend-btn span { color: rgba(255,255,255,0.75); font-size: clamp(10px, 0.73vw, 14px); font-weight: 500; }
+
+  .legend-line {
+    width: clamp(16px, 1.25vw, 24px);
+    height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .chart-container {
+    flex: 1;
+    background: rgba(255,255,255,0.02);
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chart-container svg { display: block; }
+
+  .right-panel {
+    width: 20%;
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .right-panel h2 {
+    font-size: clamp(10px, 0.73vw, 14px);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.3);
+    margin-bottom: 1vw;
+    margin-top: 0.4vw;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+
+  .cards { flex: 1; display: flex; flex-direction: column; gap: 0.5vw; overflow: hidden; }
+
+  .card {
+    padding: 0.8vw 1vw;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(255,255,255,0.05);
+    cursor: default;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card:hover, .card.highlighted {
+    background: rgba(255,255,255,0.06);
+  }
+
+  .card-left { display: flex; align-items: center; gap: 0.6vw; }
+  .card-dot { width: clamp(6px, 0.52vw, 10px); height: clamp(6px, 0.52vw, 10px); border-radius: 50%; flex-shrink: 0; }
+  .card-label {
+    font-size: clamp(10px, 0.78vw, 15px);
+    font-weight: 500;
+    color: rgba(255,255,255,0.7);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  .card-right { text-align: right; }
+  .card-value {
+    font-size: clamp(16px, 1.46vw, 28px);
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  .card-change {
+    font-size: clamp(9px, 0.63vw, 12px);
+    font-weight: 500;
+    margin-top: 0.1vw;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  .card-change.up { color: #34d399; }
+  .card-change.down { color: #f87171; }
+
+  .source {
+    color: rgba(255,255,255,0.15);
+    font-size: clamp(9px, 0.63vw, 12px);
+    margin-top: 1vw;
+    line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: #1a1a2e;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 0.7vw 1vw;
+    min-width: 10vw;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    display: none;
+    z-index: 10;
+  }
+  .tooltip.visible { display: block; }
+  .tooltip-year { color: #fff; font-weight: 700; font-size: clamp(12px, 0.83vw, 16px); margin-bottom: 0.5vw; letter-spacing: 0.5px; }
+  .tooltip-row { display: flex; justify-content: space-between; align-items: center; gap: 1vw; padding: 0.2vw 0; }
+  .tooltip-row-left { display: flex; align-items: center; gap: 0.5vw; }
+  .tooltip-dot { width: clamp(8px, 0.63vw, 12px); height: clamp(8px, 0.63vw, 12px); border-radius: 50%; flex-shrink: 0; }
+  .tooltip-label { color: rgba(255,255,255,0.7); font-size: clamp(10px, 0.73vw, 14px); }
+  .tooltip-val { color: #fff; font-weight: 600; font-size: clamp(11px, 0.78vw, 15px); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="left">
+    <div>
+      <h1>For every $1 earned by white men</h1>
+      <p class="subtitle">Median weekly earnings, 2003–2024 · Solid = men, dashed = women</p>
+    </div>
+
+    <div class="presets" id="presets"></div>
+    <div class="legend" id="legend"></div>
+
+    <div class="chart-container" id="chartContainer">
+      <svg id="chart"></svg>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <h2>2024 Snapshot</h2>
+    <div class="cards" id="cards"></div>
+    <p class="source">Based on median weekly earnings of full-time wage and salary workers</p>
+  </div>
+</div>
+
+<script>
+(function() {
+  var DATA = [
+    { year: 2003, wm: 1.0, ww: 0.67, bm: 0.66, bw: 0.545, am: 0.989, aw: 0.738, hm: 0.566, hw: 0.46 },
+    { year: 2004, wm: 1.0, ww: 0.665, bm: 0.645, bw: 0.532, am: 1.039, aw: 0.742, hm: 0.589, hw: 0.464 },
+    { year: 2005, wm: 1.0, ww: 0.654, bm: 0.647, bw: 0.545, am: 1.02, aw: 0.723, hm: 0.564, hw: 0.454 },
+    { year: 2006, wm: 1.0, ww: 0.684, bm: 0.66, bw: 0.567, am: 1.117, aw: 0.783, hm: 0.574, hw: 0.473 },
+    { year: 2007, wm: 1.0, ww: 0.681, bm: 0.646, bw: 0.593, am: 1.039, aw: 0.783, hm: 0.579, hw: 0.484 },
+    { year: 2008, wm: 1.0, ww: 0.682, bm: 0.658, bw: 0.551, am: 1.036, aw: 0.784, hm: 0.59, hw: 0.473 },
+    { year: 2009, wm: 1.0, ww: 0.711, bm: 0.678, bw: 0.561, am: 1.109, aw: 0.813, hm: 0.58, hw: 0.501 },
+    { year: 2010, wm: 1.0, ww: 0.708, bm: 0.649, bw: 0.566, am: 1.001, aw: 0.761, hm: 0.587, hw: 0.49 },
+    { year: 2011, wm: 1.0, ww: 0.701, bm: 0.674, bw: 0.565, am: 1.011, aw: 0.745, hm: 0.57, hw: 0.482 },
+    { year: 2012, wm: 1.0, ww: 0.7, bm: 0.647, bw: 0.553, am: 1.057, aw: 0.804, hm: 0.586, hw: 0.48 },
+    { year: 2013, wm: 1.0, ww: 0.715, bm: 0.668, bw: 0.569, am: 1.081, aw: 0.817, hm: 0.601, hw: 0.501 },
+    { year: 2014, wm: 1.0, ww: 0.702, bm: 0.691, bw: 0.545, am: 1.044, aw: 0.82, hm: 0.593, hw: 0.488 },
+    { year: 2015, wm: 1.0, ww: 0.712, bm: 0.691, bw: 0.581, am: 1.084, aw: 0.822, hm: 0.63, hw: 0.518 },
+    { year: 2016, wm: 1.0, ww: 0.737, bm: 0.7, bw: 0.566, am: 1.116, aw: 0.81, hm: 0.654, hw: 0.493 },
+    { year: 2017, wm: 1.0, ww: 0.741, bm: 0.658, bw: 0.463, am: 1.112, aw: 0.834, hm: 0.597, hw: 0.523 },
+    { year: 2018, wm: 1.0, ww: 0.726, bm: 0.651, bw: 0.558, am: 1.113, aw: 0.847, hm: 0.605, hw: 0.532 },
+    { year: 2019, wm: 1.0, ww: 0.744, bm: 0.666, bw: 0.591, am: 1.125, aw: 0.885, hm: 0.601, hw: 0.508 },
+    { year: 2020, wm: 1.0, ww: 0.724, bm: 0.658, bw: 0.599, am: 1.125, aw: 0.87, hm: 0.599, hw: 0.499 },
+    { year: 2021, wm: 1.0, ww: 0.743, bm: 0.647, bw: 0.615, am: 1.158, aw: 0.843, hm: 0.618, hw: 0.523 },
+    { year: 2022, wm: 1.0, ww: 0.768, bm: 0.706, bw: 0.618, am: 1.197, aw: 0.941, hm: 0.624, hw: 0.534 },
+    { year: 2023, wm: 1.0, ww: 0.77, bm: 0.699, bw: 0.607, am: 1.191, aw: 0.796, hm: 0.629, hw: 0.542 },
+    { year: 2024, wm: 1.0, ww: 0.739, bm: 0.671, bw: 0.596, am: 1.209, aw: 0.906, hm: 0.64, hw: 0.547 }
+  ];
+
+  var GROUPS = [
+    { key: "ww", label: "White women", color: "#94a3b8", dashed: true },
+    { key: "bm", label: "Black men", color: "#f59e0b", dashed: false },
+    { key: "bw", label: "Black women", color: "#f59e0b", dashed: true },
+    { key: "am", label: "Asian men", color: "#10b981", dashed: false },
+    { key: "aw", label: "Asian women", color: "#10b981", dashed: true },
+    { key: "hm", label: "Hispanic men", color: "#f43f5e", dashed: false },
+    { key: "hw", label: "Hispanic women", color: "#f43f5e", dashed: true }
+  ];
+
+  var ALL_KEYS = ["ww","bm","bw","am","aw","hm","hw"];
+
+  var PRESETS = [
+    { label: "All groups", keys: ALL_KEYS.slice() },
+    { label: "Men only", keys: ["bm","am","hm"] },
+    { label: "Women only", keys: ["ww","bw","aw","hw"] },
+    { label: "Gender gap (White)", keys: ["ww"] },
+    { label: "Gender gap (Black)", keys: ["bm","bw"] },
+    { label: "Gender gap (Asian)", keys: ["am","aw"] },
+    { label: "Gender gap (Hispanic)", keys: ["hm","hw"] }
+  ];
+
+  var activeKeys = new Set(ALL_KEYS);
+  var activePreset = 0;
+  var hoveredGroup = null;
+  var hoveredYearIdx = -1;
+
+  var MARGIN = { top: 24, right: 40, bottom: 40, left: 60 };
+  var yMin = 0.4, yMax = 1.25;
+  var chartW, chartH, plotW, plotH;
+
+  function measure() {
+    var el = document.getElementById('chartContainer');
+    chartW = el.clientWidth;
+    chartH = el.clientHeight;
+    plotW = chartW - MARGIN.left - MARGIN.right;
+    plotH = chartH - MARGIN.top - MARGIN.bottom;
+  }
+
+  function xScale(i) { return MARGIN.left + (i / (DATA.length - 1)) * plotW; }
+  function yScale(v) { return MARGIN.top + (1 - (v - yMin) / (yMax - yMin)) * plotH; }
+
+  function buildPresets() {
+    var container = document.getElementById('presets');
+    container.innerHTML = '';
+    PRESETS.forEach(function(p, i) {
+      var btn = document.createElement('button');
+      btn.className = 'preset-btn' + (activePreset === i ? ' active' : '');
+      btn.textContent = p.label;
+      btn.onclick = function() {
+        activePreset = i;
+        activeKeys = new Set(p.keys);
+        render();
+      };
+      container.appendChild(btn);
+    });
+  }
+
+  function buildLegend() {
+    var container = document.getElementById('legend');
+    container.innerHTML = '';
+
+    var allGroups = [{ key: "wm", label: "White men (ref)", color: "#94a3b8", dashed: false }].concat(GROUPS);
+
+    allGroups.forEach(function(g) {
+      var btn = document.createElement('button');
+      var isWm = g.key === 'wm';
+      var isActive = isWm || activeKeys.has(g.key);
+      btn.className = 'legend-btn' + (isActive ? '' : ' inactive');
+
+      var line = document.createElement('div');
+      line.className = 'legend-line';
+      if (g.dashed) {
+        line.style.background = 'transparent';
+        line.style.backgroundImage = 'repeating-linear-gradient(90deg, ' + g.color + ' 0px, ' + g.color + ' 6px, transparent 6px, transparent 9px)';
+      } else {
+        line.style.background = g.color;
+      }
+
+      var span = document.createElement('span');
+      span.textContent = g.label;
+
+      btn.appendChild(line);
+      btn.appendChild(span);
+
+      if (!isWm) {
+        btn.onclick = function() {
+          activePreset = null;
+          if (activeKeys.has(g.key)) activeKeys.delete(g.key);
+          else activeKeys.add(g.key);
+          render();
+        };
+      } else {
+        btn.style.cursor = 'default';
+      }
+
+      btn.onmouseenter = function() { hoveredGroup = g.key; renderChart(); renderCards(); };
+      btn.onmouseleave = function() { hoveredGroup = null; renderChart(); renderCards(); };
+
+      container.appendChild(btn);
+    });
+  }
+
+  function renderChart() {
+    measure();
+    var svg = document.getElementById('chart');
+    svg.setAttribute('width', chartW);
+    svg.setAttribute('height', chartH);
+    svg.setAttribute('viewBox', '0 0 ' + chartW + ' ' + chartH);
+
+    var fontSize = Math.max(10, Math.min(13, chartW * 0.009));
+    var parts = [];
+
+    var ticks = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2];
+    ticks.forEach(function(t) {
+      var y = yScale(t);
+      parts.push('<line x1="' + MARGIN.left + '" y1="' + y + '" x2="' + (chartW - MARGIN.right) + '" y2="' + y + '" stroke="rgba(255,255,255,0.04)" stroke-dasharray="3 3"/>');
+      var label = (t * 100).toFixed(0) + '¢';
+      parts.push('<text x="' + (MARGIN.left - 12) + '" y="' + (y + 4) + '" text-anchor="end" fill="rgba(255,255,255,0.35)" font-size="' + fontSize + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">' + label + '</text>');
+    });
+
+    DATA.forEach(function(d, i) {
+      var x = xScale(i);
+      parts.push('<line x1="' + x + '" y1="' + (MARGIN.top) + '" x2="' + x + '" y2="' + (chartH - MARGIN.bottom) + '" stroke="rgba(255,255,255,0.03)"/>');
+      if (i % 2 === 0) {
+        parts.push('<text x="' + x + '" y="' + (chartH - MARGIN.bottom + 22) + '" text-anchor="middle" fill="rgba(255,255,255,0.35)" font-size="' + fontSize + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">' + d.year + '</text>');
+      }
+    });
+
+    var refY = yScale(1.0);
+    parts.push('<line x1="' + MARGIN.left + '" y1="' + refY + '" x2="' + (chartW - MARGIN.right) + '" y2="' + refY + '" stroke="rgba(255,255,255,0.2)" stroke-dasharray="4 4"/>');
+    parts.push('<text x="' + (chartW - MARGIN.right - 8) + '" y="' + (refY - 8) + '" text-anchor="end" fill="rgba(255,255,255,0.25)" font-size="' + fontSize + '" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif">$1.00 — White men baseline</text>');
+
+    GROUPS.forEach(function(g) {
+      if (!activeKeys.has(g.key)) return;
+      var opacity = hoveredGroup ? (hoveredGroup === g.key ? 1 : 0.12) : 0.85;
+      var sw = hoveredGroup === g.key ? 3.5 : 2.5;
+      var points = DATA.map(function(d, i) { return xScale(i) + ',' + yScale(d[g.key]); }).join(' ');
+      var dash = g.dashed ? ' stroke-dasharray="8 4"' : '';
+      parts.push('<polyline points="' + points + '" fill="none" stroke="' + g.color + '" stroke-width="' + sw + '" opacity="' + opacity + '"' + dash + ' stroke-linejoin="round" stroke-linecap="round"/>');
+    });
+
+    if (hoveredYearIdx >= 0) {
+      var hx = xScale(hoveredYearIdx);
+      parts.push('<line x1="' + hx + '" y1="' + MARGIN.top + '" x2="' + hx + '" y2="' + (chartH - MARGIN.bottom) + '" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>');
+      GROUPS.forEach(function(g) {
+        if (!activeKeys.has(g.key)) return;
+        var val = DATA[hoveredYearIdx][g.key];
+        var cy = yScale(val);
+        parts.push('<circle cx="' + hx + '" cy="' + cy + '" r="5" fill="' + g.color + '" stroke="#0f0f1a" stroke-width="2"/>');
+      });
+    }
+
+    var zoneW = plotW / DATA.length;
+    DATA.forEach(function(d, i) {
+      var zx = xScale(i) - zoneW / 2;
+      parts.push('<rect x="' + zx + '" y="' + MARGIN.top + '" width="' + zoneW + '" height="' + plotH + '" fill="transparent" data-idx="' + i + '" class="hover-zone"/>');
+    });
+
+    svg.innerHTML = parts.join('');
+
+    var zones = svg.querySelectorAll('.hover-zone');
+    zones.forEach(function(z) {
+      z.addEventListener('mouseenter', function(e) {
+        hoveredYearIdx = parseInt(this.getAttribute('data-idx'));
+        renderChart();
+        showTooltip(e);
+      });
+      z.addEventListener('mousemove', showTooltip);
+      z.addEventListener('mouseleave', function() {
+        hoveredYearIdx = -1;
+        renderChart();
+        hideTooltip();
+      });
+    });
+  }
+
+  function showTooltip(e) {
+    if (hoveredYearIdx < 0) return;
+    var tip = document.getElementById('tooltip');
+    var d = DATA[hoveredYearIdx];
+
+    var entries = GROUPS.filter(function(g) { return activeKeys.has(g.key); })
+      .map(function(g) { return { label: g.label, color: g.color, value: d[g.key] }; })
+      .sort(function(a, b) { return b.value - a.value; });
+
+    var html = '<div class="tooltip-year">' + d.year + '</div>';
+    entries.forEach(function(entry) {
+      var display = (entry.value * 100).toFixed(1) + '¢';
+      html += '<div class="tooltip-row">'
+        + '<div class="tooltip-row-left"><div class="tooltip-dot" style="background:' + entry.color + '"></div><span class="tooltip-label">' + entry.label + '</span></div>'
+        + '<span class="tooltip-val">' + display + '</span>'
+        + '</div>';
+    });
+    tip.innerHTML = html;
+    tip.classList.add('visible');
+
+    var container = document.getElementById('chartContainer');
+    var rect = container.getBoundingClientRect();
+    var x = e.clientX - rect.left + 16;
+    var y = e.clientY - rect.top - 20;
+
+    if (x + tip.offsetWidth + 8 > chartW) x = x - tip.offsetWidth - 32;
+    if (y + tip.offsetHeight > chartH) y = chartH - tip.offsetHeight - 8;
+    if (y < 8) y = 8;
+
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  }
+
+  function hideTooltip() {
+    document.getElementById('tooltip').classList.remove('visible');
+  }
+
+  function renderCards() {
+    var container = document.getElementById('cards');
+    container.innerHTML = '';
+    var latest = DATA[DATA.length - 1];
+    var earliest = DATA[0];
+
+    var sorted = GROUPS.filter(function(g) { return activeKeys.has(g.key); })
+      .map(function(g) {
+        return {
+          key: g.key, label: g.label, color: g.color,
+          current: latest[g.key],
+          change: latest[g.key] - earliest[g.key]
+        };
+      })
+      .sort(function(a, b) { return b.current - a.current; });
+
+    sorted.forEach(function(g) {
+      var card = document.createElement('div');
+      card.className = 'card' + (hoveredGroup === g.key ? ' highlighted' : '');
+      if (hoveredGroup === g.key) card.style.borderColor = g.color + '40';
+
+      var changeClass = g.change >= 0 ? 'up' : 'down';
+      var arrow = g.change >= 0 ? '▲' : '▼';
+      var changeVal = Math.abs(g.change * 100).toFixed(1);
+
+      card.innerHTML = '<div class="card-left">'
+        + '<div class="card-dot" style="background:' + g.color + '"></div>'
+        + '<span class="card-label">' + g.label + '</span>'
+        + '</div>'
+        + '<div class="card-right">'
+        + '<div class="card-value">' + (g.current * 100).toFixed(0) + '¢</div>'
+        + '<div class="card-change ' + changeClass + '">' + arrow + ' ' + changeVal + '¢ since 2003</div>'
+        + '</div>';
+
+      card.onmouseenter = function() { hoveredGroup = g.key; renderChart(); renderCards(); };
+      card.onmouseleave = function() { hoveredGroup = null; renderChart(); renderCards(); };
+
+      container.appendChild(card);
+    });
+  }
+
+  function render() {
+    buildPresets();
+    buildLegend();
+    renderChart();
+    renderCards();
+  }
+
+  render();
+
+  var resizeTimer;
+  window.addEventListener('resize', function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() { renderChart(); }, 50);
+  });
+})();
+</script>
+</body>
+</html>
